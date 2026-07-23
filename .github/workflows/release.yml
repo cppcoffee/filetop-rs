@@ -1,0 +1,56 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-musl:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            clang \
+            llvm \
+            libelf-dev \
+            zlib1g-dev \
+            musl-tools \
+            pkg-config
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-musl
+
+      - name: Build release binary
+        env:
+          CC_x86_64_unknown_linux_musl: musl-gcc
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: musl-gcc
+        run: cargo build --release --target x86_64-unknown-linux-musl
+
+      - name: Package artifacts
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          mkdir -p dist
+          cp target/x86_64-unknown-linux-musl/release/filetop-rs dist/filetop-rs
+          tar -C dist -czf dist/filetop-rs-${TAG}-x86_64-unknown-linux-musl.tar.gz filetop-rs
+          sha256sum dist/filetop-rs-${TAG}-x86_64-unknown-linux-musl.tar.gz > dist/filetop-rs-${TAG}-x86_64-unknown-linux-musl.tar.gz.sha256
+
+      - name: Publish GitHub release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/filetop-rs-${{ github.ref_name }}-x86_64-unknown-linux-musl.tar.gz
+            dist/filetop-rs-${{ github.ref_name }}-x86_64-unknown-linux-musl.tar.gz.sha256
+          generate_release_notes: true

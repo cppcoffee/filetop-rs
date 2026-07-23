@@ -1,0 +1,24 @@
+[package]
+name = "filetop-rs"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "filetop-rs"
+path = "src/main.rs"
+
+[dependencies]
+libbpf-rs = { version = "0.24", features = ["vendored"] }
+clap = { version = "4.5", features = ["derive"] }
+anyhow = "1"
+ratatui = "0.28"
+crossterm = "0.28"
+libc = "0.2"
+signal-hook = "0.3"
+
+[build-dependencies]
+libbpf-cargo = "0.24"
+
+[profile.release]
+lto = true
+strip = true
