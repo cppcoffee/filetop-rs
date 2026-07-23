@@ -1,9 +1,15 @@
-name: release
+name: CI / release
 
 on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
   push:
+    branches:
+      - main
     tags:
-      - 'v*'
+      - '**'
 
 permissions:
   contents: write
@@ -20,7 +26,13 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
+            autoconf \
+            autopoint \
+            bison \
+            build-essential \
             clang \
+            flex \
+            gawk \
             llvm \
             libelf-dev \
             zlib1g-dev \
@@ -36,9 +48,19 @@ jobs:
         env:
           CC_x86_64_unknown_linux_musl: musl-gcc
           CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: musl-gcc
-        run: cargo build --release --target x86_64-unknown-linux-musl
+        run: cargo build --locked --release --target x86_64-unknown-linux-musl
+
+      - name: Verify static binary
+        run: |
+          binary=target/x86_64-unknown-linux-musl/release/filetop-rs
+          file "$binary"
+          if readelf -lW "$binary" | grep -q INTERP; then
+            echo "::error::$binary is dynamically linked"
+            exit 1
+          fi
 
       - name: Package artifacts
+        if: startsWith(github.ref, 'refs/tags/')
         env:
           TAG: ${{ github.ref_name }}
         run: |
@@ -48,6 +70,7 @@ jobs:
           sha256sum dist/filetop-rs-${TAG}-x86_64-unknown-linux-musl.tar.gz > dist/filetop-rs-${TAG}-x86_64-unknown-linux-musl.tar.gz.sha256
 
       - name: Publish GitHub release assets
+        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           files: |
