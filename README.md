@@ -20,7 +20,7 @@ Then use:
 
 Example session:
 
-![filetop-rs quick start example](docs/1.png)
+![filetop-rs quick start example](docs/example.png)
 
 ## Requirements
 
